@@ -3,6 +3,9 @@ mediatypes:
     suffixes:
       - yaml
       - yml
+  application/atom+xml:
+    suffixes:
+      - xml
 module:
   mounts:
     - source: static
@@ -21,6 +24,11 @@ module:
     - source: config/_default/frontmatter
       target: assets/frontmatter-sources/github.com/spandigital/presidium-layouts-base
 outputformats:
+  # Opt in per site by adding Atom to outputs.home; see layouts/home.atom.xml
+  atom:
+    mediatype: application/atom+xml
+    basename: feed  # /feed.xml: the docs platform does not serve /index.xml
+    rel: alternate
   navigation:
     basename: navigation
     mediatype: text/javascript
