@@ -82,3 +82,7 @@
 ## 2026-10-31
 ### Feature
 - Add a `bundle_file` frontmatter field type for a file stored in the article's own folder, with build-time validation of its path and extension. @FabioSol https://spandigital.atlassian.net/browse/PRSDM-12471
+
+## 2026-12-08
+### Feature
+- Add `params.articleBar.controls.like` so a module can remove the Like button from the article bar. Unset keeps it enabled. @FabioSol https://spandigital.atlassian.net/browse/PRSDM-11263
