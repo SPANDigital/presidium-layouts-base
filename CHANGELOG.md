@@ -82,3 +82,7 @@
 ## 2026-10-31
 ### Feature
 - Add a `bundle_file` frontmatter field type for a file stored in the article's own folder, with build-time validation of its path and extension. @FabioSol https://spandigital.atlassian.net/browse/PRSDM-12471
+
+## 2026-12-08
+### Feature
+- Ship the Atom feed template (`/feed.xml`) and its output format from the theme, so a site gets a feed by adding `Atom` to its home outputs instead of copying the template. @luthandombuyane-bit https://spandigital.atlassian.net/browse/PRSDM-12716
