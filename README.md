@@ -112,6 +112,30 @@ outputs:
     - embed     # -> output: embed.html
 ```
 
+### Atom
+
+The `Atom` output format publishes an Atom feed of the site's latest dated pages at `/feed.xml`, built from `layouts/home.atom.xml`. [Feed Notify](https://github.com/SPANDigital/feed-notifier) reads it and posts new pages to Slack. It is off until a site adds it to its home outputs.
+
+**Usage**
+
+```yaml
+# config.yml
+...
+outputs:
+  home:
+    - html
+    - atom      # -> output: feed.xml
+params:
+  feed:
+    enabled: true                   # false publishes the feed with no entries
+    title: SPAN Digital | Chronicle # default: the site title
+    subtitle: The latest news from around SPAN
+    limit: 50                       # number of entries, default 50
+    # icon: images/favicon.ico      # default: params.favicon
+```
+
+A page is included only if it has a `date`, and its `status` is not Draft or Archived. Each entry has the title, link, author (the name from `data/employees.yml`, matched by `official_email`, else the `author` email), dates, section and tags, `description` and thumbnail. The entry `id` is the page permalink and `updated` is the page `date`, so moving a page or changing its `date` makes it a new entry.
+
 ## Frontmatter Validation
 
 Build-time validation of Hugo page frontmatter against a YAML schema. Features include:

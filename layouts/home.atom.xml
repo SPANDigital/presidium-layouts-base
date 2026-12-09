@@ -1,0 +1,123 @@
+{{- /*
+  Atom feed of the latest dated pages, published at /feed.xml. Feed Notify
+  reads it and posts each new entry (by id) to Slack. Undated pages are left
+  out, so most docs pages never appear.
+
+  A site opts in by adding Atom to its home outputs (config.yml):
+    outputs:
+      home:
+        - Atom
+  The Atom output format and its media type are defined in this theme's
+  config.yml.
+
+  Config (config.yml, params.feed):
+    enabled   false outputs the feed with no entries
+    title     feed name, e.g. "SPAN Digital | Chronicle"
+    subtitle  feed tagline
+    icon      square icon for the feed (default: the site favicon)
+    limit     number of articles in the feed (default 50)
+
+  Each entry: title, link, author name (data/employees.yml by official_email),
+  published date, section as the subject plus tags, description and thumbnail.
+  Featured and hero articles get the full-size thumbnail (up to 1000px wide),
+  other articles a 600px one. Draft, Archived and undated pages are left out.
+*/ -}}
+{{- $feed := site.Params.feed | default dict -}}
+{{- /* Compare as a string: HUGO_PARAMS_FEED_ENABLED=false arrives as "false" */ -}}
+{{- $enabled := true -}}
+{{- if isset $feed "enabled" }}{{ $enabled = ne (lower (string $feed.enabled)) "false" }}{{ end -}}
+{{- $limit := int ($feed.limit | default 50) -}}
+{{- if lt $limit 1 }}{{ $limit = 50 }}{{ end -}}
+{{- $title := $feed.title | default site.Title -}}
+{{- $subtitle := $feed.subtitle | default (printf "Recent content on %s" site.Title) -}}
+{{- $icon := $feed.icon | default site.Params.favicon -}}
+{{- $thumbResource := site.Params.thumbnail.resource | default "thumbnail" -}}
+{{- $thumbName := site.Params.thumbnail.name | default "thumbnail" -}}
+{{- $dateFormat := "2006-01-02T15:04:05-07:00" -}}
+
+{{- /* Articles only: dated, newest first, not Draft or Archived */ -}}
+{{- $pages := slice -}}
+{{- if $enabled -}}
+  {{- range site.RegularPages.ByDate.Reverse -}}
+    {{- $status := lower (string (.Params.status | default "")) -}}
+    {{- if and (not .Date.IsZero) (not (in (slice "draft" "archived") $status)) (not .Params.archived) -}}
+      {{- $pages = $pages | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $pages = first $limit $pages -}}
+{{- end -}}
+
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" {{ printf "xml:lang=%q" site.Language.Locale | safeHTMLAttr }}>
+  <title>{{ $title | transform.XMLEscape | safeHTML }}</title>
+  <subtitle>{{ $subtitle | transform.XMLEscape | safeHTML }}</subtitle>
+  {{- /* Not .Permalink: a site whose home has no HTML output (a section owns /)
+         would get the URL of another home output, such as /menu.json */ -}}
+  {{- $siteURL := "" | absLangURL }}
+  <id>{{ $siteURL }}</id>
+  <link rel="alternate" type="text/html" href="{{ $siteURL }}" />
+  {{- with .OutputFormats.Get "Atom" }}
+  <link rel="self" {{ printf "type=%q" .MediaType.Type | safeHTMLAttr }} href="{{ .Permalink }}" />
+  {{- end }}
+  {{- /* Entries use the publication date as updated: lastmod falls back to the
+         file time, which changes on every deploy and would make Slack re-post */ -}}
+  {{- with index $pages 0 }}
+  <updated>{{ .Date.Format $dateFormat | safeHTML }}</updated>
+  {{- else }}
+  <updated>{{ now.Format $dateFormat | safeHTML }}</updated>
+  {{- end }}
+  {{- with $icon }}
+  <icon>{{ . | absURL }}</icon>
+  {{- end }}
+  {{- with site.Copyright }}
+  <rights>{{ . | transform.XMLEscape | safeHTML }}</rights>
+  {{- end }}
+  <generator uri="https://gohugo.io/">Hugo</generator>
+  {{- range $pages }}
+  {{- /* Author: name from data/employees.yml, else the email */ -}}
+  {{- $email := lower (string .Params.author) -}}
+  {{- $author := $email -}}
+  {{- /* Either a list of single-name maps (Chronicle) or one map of names */ -}}
+  {{- with hugo.Data.employees -}}
+    {{- range cond (reflect.IsSlice .) . (slice .) -}}
+      {{- if reflect.IsMap . -}}
+        {{- range $name, $employee := . -}}
+          {{- if and $email (reflect.IsMap $employee) (eq (lower (string (index $employee "official_email"))) $email) }}{{ $author = $name }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* Thumbnail: same lookup as presidium-layouts-blog's common/thumbnail partial.
+         Only images Hugo can resize; an SVG or ICO thumbnail is left out */ -}}
+  {{- $maxWidth := cond (or .Params.featured .Params.hero) 1000 600 -}}
+  {{- $image := (.Resources.GetMatch $thumbResource) | default (.Resources.GetMatch (printf "%s.*" $thumbName)) -}}
+  {{- $thumb := false -}}
+  {{- if and $image (reflect.IsImageResourceProcessable $image) -}}
+    {{- $thumb = $image -}}
+    {{- if gt $image.Width $maxWidth }}{{ $thumb = $image.Resize (printf "%dx" $maxWidth) }}{{ end -}}
+  {{- end }}
+  <entry>
+    <title type="text">{{ .Title | transform.XMLEscape | safeHTML }}</title>
+    <link rel="alternate" type="text/html" href="{{ .Permalink }}" />
+    <id>{{ .Permalink }}</id>
+    <published>{{ .Date.Format $dateFormat | safeHTML }}</published>
+    <updated>{{ .Date.Format $dateFormat | safeHTML }}</updated>
+    <author>
+      <name>{{ $author | default site.Title | transform.XMLEscape | safeHTML }}</name>
+    </author>
+    {{- with .FirstSection }}
+    {{- if not .IsHome }}
+    <category term="{{ .Title }}" label="{{ .Title }}" />
+    {{- end }}
+    {{- end }}
+    {{- range .Params.tags }}
+    <category term="{{ . }}" />
+    {{- end }}
+    <summary type="text">{{ .Description | default .Summary | plainify | htmlUnescape | strings.TrimSpace | transform.XMLEscape | safeHTML }}</summary>
+    {{- with $thumb }}
+    <link rel="enclosure" {{ printf "type=%q" .MediaType.Type | safeHTMLAttr }} length="{{ len .Content }}" href="{{ .Permalink }}" />
+    <media:thumbnail url="{{ .Permalink }}" width="{{ .Width }}" height="{{ .Height }}" />
+    {{- end }}
+  </entry>
+  {{- end }}
+</feed>
