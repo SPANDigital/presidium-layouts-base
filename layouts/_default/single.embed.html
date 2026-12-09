@@ -25,6 +25,7 @@
             <div
               data-key="{{ $.Site.Params.enterprise_key }}"
               data-title="{{ $.Site.Title }}"
+              {{ with $.Site.Params.articleBar }}{{ with .controls }}{{ if eq .like false }}data-article-bar-like="false"{{ end }}{{ end }}{{ end }}
               data-type="embed"
               id="presidium-enterprise"
               class="presidium-enterprise"
