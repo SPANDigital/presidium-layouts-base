@@ -23,7 +23,9 @@
   other articles a 600px one. Draft, Archived and undated pages are left out.
 */ -}}
 {{- $feed := site.Params.feed | default dict -}}
-{{- $enabled := ne $feed.enabled false -}}
+{{- /* Compare as a string: HUGO_PARAMS_FEED_ENABLED=false arrives as "false" */ -}}
+{{- $enabled := true -}}
+{{- if isset $feed "enabled" }}{{ $enabled = ne (lower (string $feed.enabled)) "false" }}{{ end -}}
 {{- $limit := int ($feed.limit | default 50) -}}
 {{- if lt $limit 1 }}{{ $limit = 50 }}{{ end -}}
 {{- $title := $feed.title | default site.Title -}}
@@ -51,7 +53,7 @@
   <subtitle>{{ $subtitle | transform.XMLEscape | safeHTML }}</subtitle>
   {{- /* Not .Permalink: a site whose home has no HTML output (a section owns /)
          would get the URL of another home output, such as /menu.json */ -}}
-  {{- $siteURL := "" | absURL }}
+  {{- $siteURL := "" | absLangURL }}
   <id>{{ $siteURL }}</id>
   <link rel="alternate" type="text/html" href="{{ $siteURL }}" />
   {{- with .OutputFormats.Get "Atom" }}
@@ -75,16 +77,22 @@
   {{- /* Author: name from data/employees.yml, else the email */ -}}
   {{- $email := lower (string .Params.author) -}}
   {{- $author := $email -}}
-  {{- range hugo.Data.employees -}}
-    {{- range $name, $employee := . -}}
-      {{- if and $email (eq (lower (string $employee.official_email)) $email) }}{{ $author = $name }}{{ end -}}
+  {{- /* Either a list of single-name maps (Chronicle) or one map of names */ -}}
+  {{- with hugo.Data.employees -}}
+    {{- range cond (reflect.IsSlice .) . (slice .) -}}
+      {{- if reflect.IsMap . -}}
+        {{- range $name, $employee := . -}}
+          {{- if and $email (reflect.IsMap $employee) (eq (lower (string (index $employee "official_email"))) $email) }}{{ $author = $name }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- /* Thumbnail: same lookup as the theme's common/thumbnail partial */ -}}
+  {{- /* Thumbnail: same lookup as presidium-layouts-blog's common/thumbnail partial.
+         Only images Hugo can resize; an SVG or ICO thumbnail is left out */ -}}
   {{- $maxWidth := cond (or .Params.featured .Params.hero) 1000 600 -}}
   {{- $image := (.Resources.GetMatch $thumbResource) | default (.Resources.GetMatch (printf "%s.*" $thumbName)) -}}
   {{- $thumb := false -}}
-  {{- if and $image (eq $image.ResourceType "image") -}}
+  {{- if and $image (reflect.IsImageResourceProcessable $image) -}}
     {{- $thumb = $image -}}
     {{- if gt $image.Width $maxWidth }}{{ $thumb = $image.Resize (printf "%dx" $maxWidth) }}{{ end -}}
   {{- end }}
