@@ -122,8 +122,12 @@ The `Atom` output format publishes an Atom feed of the site's latest dated pages
 # config.yml
 ...
 outputs:
-  home:
+  home:         # a site's list replaces the theme's, so keep the theme's outputs too
     - html
+    - navigation
+    - searchmap
+    - pdf
+    - frontmatterschema
     - atom      # -> output: feed.xml
 params:
   feed:

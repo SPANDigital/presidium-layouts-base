@@ -7,6 +7,8 @@
     outputs:
       home:
         - Atom
+  A site's outputs.home replaces the theme's list, so it must also keep the
+  theme's home outputs (Navigation, SearchMap, Pdf, FrontmatterSchema).
   The Atom output format and its media type are defined in this theme's
   config.yml.
 
