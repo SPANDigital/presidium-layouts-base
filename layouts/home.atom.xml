@@ -16,6 +16,8 @@
     subtitle  feed tagline
     icon      square icon for the feed (default: the site favicon)
     limit     number of articles in the feed (default 50)
+    sections  true also lists sections whose own front matter sets date
+              (default false: articles only)
 
   Each entry: title, link, author name (data/employees.yml by official_email),
   published date, section as the subject plus tags, description and thumbnail.
@@ -35,10 +37,19 @@
 {{- $thumbName := site.Params.thumbnail.name | default "thumbnail" -}}
 {{- $dateFormat := "2006-01-02T15:04:05-07:00" -}}
 
-{{- /* Articles only: dated, newest first, not Draft or Archived */ -}}
+{{- /* Articles, plus (with params.feed.sections) sections whose own front
+       matter sets date. Hugo gives an undated section the date of its newest
+       page, so .Date alone would add a duplicate entry for every section. */ -}}
+{{- $candidates := site.RegularPages -}}
+{{- if eq (lower (string ($feed.sections | default false))) "true" -}}
+  {{- range where site.Pages "Kind" "section" -}}
+    {{- if .Params.date }}{{ $candidates = $candidates | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- /* Dated, newest first, not Draft or Archived */ -}}
 {{- $pages := slice -}}
 {{- if $enabled -}}
-  {{- range site.RegularPages.ByDate.Reverse -}}
+  {{- range $candidates.ByDate.Reverse -}}
     {{- $status := lower (string (.Params.status | default "")) -}}
     {{- if and (not .Date.IsZero) (not (in (slice "draft" "archived") $status)) (not .Params.archived) -}}
       {{- $pages = $pages | append . -}}

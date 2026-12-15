@@ -131,10 +131,11 @@ params:
     title: SPAN Digital | Chronicle # default: the site title
     subtitle: The latest news from around SPAN
     limit: 50                       # number of entries, default 50
+    # sections: true                # also list sections that set date; default false
     # icon: images/favicon.ico      # default: params.favicon
 ```
 
-A page is included only if it has a `date`, and its `status` is not Draft or Archived. Each entry has the title, link, author (the name from `data/employees.yml`, matched by `official_email`, else the `author` email), dates, section and tags, `description` and thumbnail. The entry `id` is the page permalink and `updated` is the page `date`, so moving a page or changing its `date` makes it a new entry.
+A page is included only if it has a `date`, and its `status` is not Draft or Archived. With `sections: true`, a section (`_index.md`) is also included if its own front matter sets `date`. Each entry has the title, link, author (the name from `data/employees.yml`, matched by `official_email`, else the `author` email), dates, section and tags, `description` and thumbnail. The entry `id` is the page permalink and `updated` is the page `date`, so moving a page or changing its `date` makes it a new entry.
 
 ## Frontmatter Validation
 
