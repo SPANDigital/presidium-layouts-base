@@ -86,3 +86,7 @@
 ## 2026-12-08
 ### Feature
 - Add `params.articleBar.controls.like` so a module can remove the Like button from the article bar. Unset keeps it enabled. @FabioSol https://spandigital.atlassian.net/browse/PRSDM-11263
+
+## 2026-12-09
+### Feature
+- Ship the Atom feed template (`/feed.xml`) and its output format from the theme, so a site gets a feed by adding `Atom` to its home outputs instead of copying the template. `params.feed.sections: true` also lists sections that set their own `date`. @luthandombuyane-bit https://spandigital.atlassian.net/browse/PRSDM-12716 https://spandigital.atlassian.net/browse/PRSDM-12788
